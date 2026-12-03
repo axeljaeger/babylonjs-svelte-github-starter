@@ -40,17 +40,20 @@ This starter demonstrates:
 ### Installation
 
 1. **Use this template** to create a new repository (or clone it):
+
    ```bash
    git clone https://github.com/axeljaeger/babylonjs-svelte-github-starter.git
    cd babylonjs-svelte-github-starter
    ```
 
 2. **Install dependencies**:
+
    ```bash
    npm install
    ```
 
 3. **Start the development server**:
+
    ```bash
    npm run dev
    ```
@@ -122,8 +125,8 @@ The integration between BabylonJS and Svelte works as follows:
 
 ```typescript
 // In main.ts - mount Svelte app with props
-import { mount } from 'svelte'
-import App from './App.svelte'
+import { mount } from 'svelte';
+import App from './App.svelte';
 
 mount(App, {
   target: appElement,
@@ -134,7 +137,7 @@ mount(App, {
     initialCameraPosition,
     initialCameraTarget,
   },
-})
+});
 ```
 
 The Svelte components receive references to the BabylonJS scene objects as props, allowing them to directly manipulate the 3D scene using Svelte's reactive system.
