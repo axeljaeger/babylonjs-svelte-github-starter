@@ -104,7 +104,7 @@ div.second-half {
 <button type="button" class="second-half" onclick={onResetCamera}>Reset Camera</button>
 <label for="fps">FPS: </label>
 <output id="fps">{ fps }</output>
-<a href="https://github.com/axeljaeger/babylonjs-angular-github-starter" target="_blank" rel="noopener noreferrer"
+<a href="https://github.com/axeljaeger/babylonjs-svelte-github-starter" target="_blank" rel="noopener noreferrer"
     class="repo-link">
     <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" role="presentation" xmlns="http://www.w3.org/2000/svg">
         <path

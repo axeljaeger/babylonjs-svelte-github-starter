@@ -16,7 +16,7 @@ function onFpsUpdate(value: number) {
   fps = value;
 }
 </script>
-<Canvas bind:this={babylonScene} bind:color fps={onFpsUpdate} />
+<Canvas bind:this={babylonScene} {color} fps={onFpsUpdate} />
 <Sidebar bind:color fps={fps}
   onResetCamera={resetCamera}
 />
