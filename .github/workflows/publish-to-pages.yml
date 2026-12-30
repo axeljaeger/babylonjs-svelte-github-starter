@@ -39,12 +39,17 @@ jobs:
         with:
           path: ./dist
 
+  browser-test:
+    uses: ./.github/workflows/browser-test.yml
+    permissions:
+      contents: read
+
   deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, browser-test]
     steps:
       - name: Deploy to GitHub Pages
         id: deployment

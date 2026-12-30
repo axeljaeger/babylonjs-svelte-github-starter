@@ -68,6 +68,7 @@ The dev server is only reachable from your own machine. To open the app on anoth
 - `npm run build:analyze` - Build and write a [Sonda](https://sonda.dev/) bundle size report to `dist/bundle-report.html`. Every pull request gets the same report from [bundle-report-action](https://github.com/axeljaeger/bundle-report-action), linked in a comment that also shows how the sizes change. It is also in the **Artifacts** tab, once you enable **Pull Request Artifacts** in the feature preview of your GitHub account
 - `npm run preview` - Preview the production build locally
 - `npm run check` - Run Svelte type checking
+- `npm run test:e2e` - Build the app, open it in a real browser and check that the 3D scene appears. Install the browser once with `npx playwright install chromium`. The same test runs for every pull request and before every deployment.
 - `npm run lint` - Run Biome linter
 - `npm run format` - Check the formatting with Biome
 - `npm run format:fix` - Format code with Biome
@@ -78,7 +79,10 @@ The dev server is only reachable from your own machine. To open the app on anoth
 babylonjs-svelte-github-starter/
 ├── .github/
 │   └── workflows/
+│       ├── browser-test.yml      # Checks the 3D scene in a real browser
+│       ├── bundle-report.yml     # Bundle size report for pull requests
 │       ├── publish-to-pages.yml  # GitHub Pages deployment workflow
+│       ├── pull-request.yml      # Browser test and automatic dependency updates
 │       └── quality-control.yml   # Linting and type checking
 ├── .devcontainer/
 │   └── devcontainer.json       # Dev container configuration
@@ -180,6 +184,10 @@ Create new Svelte components in `src/lib/`:
 ### Modifying the 3D Scene
 
 Edit `src/lib/Canvas.svelte` to add more objects, lights, or change the scene setup. BabylonJS has extensive documentation and examples at [babylonjs.com](https://www.babylonjs.com/).
+
+## Automatic Dependency Upgrades
+
+[Dependabot](https://github.com/dependabot) creates pull requests for outdated dependencies. In your own project, updates are not merged automatically. To let `.github/workflows/pull-request.yml` merge minor and patch updates as soon as all workflows succeed, open **Settings** → **Secrets and variables** → **Actions** → **Variables** and create the variable `DEPENDABOT_AUTO_MERGE` with the value `true`.
 
 ## Technologies Used
 
