@@ -12,7 +12,7 @@ let { onResetCamera, color = $bindable(), fps }: Props = $props();
 <details open>
   <summary>Svelte + BabylonJS</summary>
   <span class="label">Sphere Color</span>
-  <div>
+  <div class="colors">
     <label class="color red">
       <input type="radio" name="color" value="red" aria-label="red" bind:group={color} />
       R
@@ -74,6 +74,11 @@ details {
 
 .label {
   text-align: right;
+}
+
+/* Keeps the colors in one row, whatever the font */
+.colors {
+  display: flex;
 }
 
 .color {
