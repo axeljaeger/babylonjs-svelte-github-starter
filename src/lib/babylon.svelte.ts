@@ -1,4 +1,4 @@
-import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -10,8 +10,6 @@ import { Scene } from '@babylonjs/core/scene';
 import type { Attachment } from 'svelte/attachments';
 import type { ColorPreset } from './Sidebar.svelte';
 
-const initialCameraPosition = new Vector3(0, 5, -10);
-
 const colorLookup: Record<ColorPreset, Color3> = {
   red: Color3.Red(),
   green: Color3.Green(),
@@ -22,7 +20,7 @@ const colorLookup: Record<ColorPreset, Color3> = {
 export class Babylon {
   // Shown in the UI, so it is state. BabylonJS draws its own objects, so they are not.
   fps = $state(0);
-  #camera?: FreeCamera;
+  #camera?: ArcRotateCamera;
 
   /**
    * Shows the 3D scene in a canvas: `<canvas {@attach babylon.scene(() => color)}>`
@@ -35,12 +33,16 @@ export class Babylon {
       const engine = new Engine(canvas, true);
       const scene = new Scene(engine);
 
-      const camera = new FreeCamera(
+      // Orbits the center of the sphere
+      const camera = new ArcRotateCamera(
         'camera',
-        initialCameraPosition.clone(),
+        -Math.PI / 2,
+        Math.PI / 3,
+        10,
+        new Vector3(0, 1, 0),
         scene,
       );
-      camera.setTarget(Vector3.Zero());
+      camera.storeState();
       camera.attachControl(canvas, true);
       this.#camera = camera;
 
@@ -85,8 +87,6 @@ export class Babylon {
   }
 
   resetCamera() {
-    if (!this.#camera) return;
-    this.#camera.position = initialCameraPosition.clone();
-    this.#camera.setTarget(Vector3.Zero());
+    this.#camera?.restoreState();
   }
 }
