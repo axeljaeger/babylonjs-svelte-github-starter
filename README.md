@@ -1,6 +1,6 @@
 # babylonjs-svelte-github-starter
 
-A modern starter template combining BabylonJS for 3D rendering with Svelte for reactive UI components.
+A modern starter template combining BabylonJS for 3D rendering with Svelte for the user interface.
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://github.com/codespaces/new?repo=axeljaeger/babylonjs-svelte-github-starter)
 
@@ -9,7 +9,7 @@ A modern starter template combining BabylonJS for 3D rendering with Svelte for r
 ## Features
 
 - 🎮 **BabylonJS 3D Rendering** - Powerful 3D engine with tree-shakeable imports
-- ⚡ **Svelte 5** - Lightweight, fast reactive framework with runes
+- ⚡ **Svelte 5** - Components with runes, without a router or state library
 - 🚀 **Vite** - Lightning-fast development and optimized production builds
 - 📘 **TypeScript** - Full type safety and IntelliSense support
 - 🎨 **Modern UI** - Styled overlay components that interact with the 3D scene
@@ -21,13 +21,13 @@ A modern starter template combining BabylonJS for 3D rendering with Svelte for r
 This starter demonstrates:
 
 - Full-screen 3D canvas with BabylonJS
-- Interactive Svelte UI components overlaying the 3D scene
+- Interactive Svelte components overlaying the 3D scene
 - Control panel to manipulate the scene
 - FPS counter displaying real-time frame rate
 - Sphere color changing (red, green, blue)
 - Camera reset functionality
 - Proper TypeScript typing throughout
-- Reactive state management with Svelte's runes
+- An attachment that connects BabylonJS with Svelte state
 
 ## Getting Started
 
@@ -64,11 +64,11 @@ The dev server is only reachable from your own machine. To open the app on anoth
 ## Development Commands
 
 - `npm run dev` - Start the development server with hot reload
-- `npm run build` - Build for production
+- `npm run build` - Check the types and build for production
 - `npm run build:analyze` - Build and write a [Sonda](https://sonda.dev/) bundle size report to `dist/bundle-report.html`. Every pull request gets the same report from [bundle-report-action](https://github.com/axeljaeger/bundle-report-action), linked in a comment that also shows how the sizes change. It is also in the **Artifacts** tab, once you enable **Pull Request Artifacts** in the feature preview of your GitHub account
 - `npm run preview` - Preview the production build locally
-- `npm run check` - Run Svelte type checking
 - `npm run test:e2e` - Build the app, open it in a real browser and check that the 3D scene appears. Install the browser once with `npx playwright install chromium`. The same test runs for every pull request and before every deployment.
+- `npm run check` - Check the types of the Svelte components
 - `npm run lint` - Run Biome linter
 - `npm run format` - Check the formatting with Biome
 - `npm run format:fix` - Format code with Biome
@@ -79,21 +79,23 @@ The dev server is only reachable from your own machine. To open the app on anoth
 babylonjs-svelte-github-starter/
 ├── .github/
 │   └── workflows/
+│       ├── biome.yml             # Linting and formatting
 │       ├── browser-test.yml      # Checks the 3D scene in a real browser
 │       ├── bundle-report.yml     # Bundle size report for pull requests
 │       ├── publish-to-pages.yml  # GitHub Pages deployment workflow
-│       ├── pull-request.yml      # Browser test and automatic dependency updates
-│       └── quality-control.yml   # Linting and type checking
+│       └── pull-request.yml      # Browser test and automatic dependency updates
 ├── .devcontainer/
 │   └── devcontainer.json       # Dev container configuration
 ├── .vscode/
 │   └── extensions.json         # Recommended VS Code extensions
+├── e2e/
+│   └── app.spec.ts            # Browser test
 ├── src/
 │   ├── lib/
-│   │   ├── Canvas.svelte      # BabylonJS engine, scene and render loop
+│   │   ├── babylon.svelte.ts  # BabylonJS engine, scene and render loop
 │   │   └── Sidebar.svelte     # Control panel component
-│   ├── App.svelte             # Root Svelte component
-│   ├── main.ts                # Entry point - mounts the Svelte app
+│   ├── App.svelte             # Root component - holds the state and the canvas
+│   ├── main.ts                # Entry point - mounts the app
 │   ├── app.css                # Global styles
 │   └── vite-env.d.ts          # Vite type definitions
 ├── public/
@@ -103,6 +105,7 @@ babylonjs-svelte-github-starter/
 ├── tsconfig.json               # TypeScript configuration
 ├── vite.config.ts              # Vite configuration
 ├── svelte.config.js            # Svelte configuration
+├── playwright.config.ts        # Browser test configuration
 ├── biome.json                  # Biome configuration
 └── README.md                   # Documentation
 ```
@@ -111,57 +114,56 @@ babylonjs-svelte-github-starter/
 
 ### BabylonJS Scene
 
-The 3D scene is created in `src/lib/Canvas.svelte` when the component is mounted. It includes:
+The 3D scene lives in the attachment in `src/lib/babylon.svelte.ts`. It includes:
 
-- A FreeCamera for navigation
+- An ArcRotateCamera that orbits the sphere
 - HemisphericLight for illumination
 - A sphere with a material
 - A ground plane
 
-When the component is unmounted, the cleanup function returned from `onMount` stops the timers and disposes the engine.
-
-### Svelte Components
-
-1. **App.svelte** - The root component. It holds the shared state (`color`, `fps`) and connects the other two components.
-2. **Canvas.svelte** - Owns the canvas and all BabylonJS objects. It applies the `color` prop to the sphere with `$effect`, reports the frame rate through a callback and exports `resetCamera()`.
-3. **Sidebar.svelte** - The control panel. It knows nothing about BabylonJS and only works with props.
-
 ### Integration Pattern
 
 ```svelte
-<Canvas bind:this={babylonScene} {color} fps={onFpsUpdate} />
-<Sidebar bind:color {fps} onResetCamera={resetCamera} />
+<script lang="ts">
+const babylon = new Babylon();
+let color = $state<ColorPreset>('red');
+</script>
+<canvas {@attach babylon.scene(() => color)}></canvas>
+<Sidebar bind:color fps={babylon.fps} onResetCamera={() => babylon.resetCamera()} />
 ```
 
-Keeping BabylonJS inside one component means the UI components stay independent of the 3D engine.
+`Sidebar.svelte` knows nothing about BabylonJS and only works with props.
 
-### Key Svelte Features Used
+### Why It Is Built This Way
 
-- **Runes**: Modern Svelte 5 syntax with `$state`, `$props`, `$bindable` and `$effect`
-- **Reactivity**: Automatic UI updates when state changes
-- **Lifecycle**: `onMount` for initialization and cleanup
-- **Type Safety**: Full TypeScript support with proper typing
+- **An attachment instead of a canvas component**: [Attachments](https://svelte.dev/docs/svelte/@attach) are Svelte's way to add behavior to an element. The function runs when the canvas is added to the page, and the function it returns cleans up when the canvas is removed. The canvas stays a normal element that you can style and place as you like.
+- **A class in a `.svelte.ts` file**: Runes such as `$state` also work outside of components, in files with this ending. So `babylon.fps` can be used like any other state.
+- **The color is passed as a function**: Attachments run again when state that they read changes. `() => color` is only called inside a nested `$effect`, so a new color changes the material and does not create the engine again.
+- **State only for the UI**: BabylonJS has its own render loop, so the camera and the meshes are normal variables. Only `color` and `fps` are state.
 
 ## Deployment to GitHub Pages
 
-The repository includes a GitHub Actions workflow that automatically builds and deploys your project to GitHub Pages on every push to `main`.
+The repository includes a GitHub Actions workflow that automatically builds and deploys your project to GitHub Pages on every push to the default branch.
 
 ### Setup
 
 1. Go to your repository **Settings** → **Pages**
 2. Under "Source", select **GitHub Actions**
-3. Push to your main branch, and the workflow will automatically deploy
+3. Push to your default branch, and the workflow will automatically deploy
 
 The workflow file is located at `.github/workflows/publish-to-pages.yml`
+
+The build uses relative paths, so it works for any repository name.
 
 ## Customization
 
 ### Adopting the Template
 
-If you plan to publish to npm or customize further:
+In your own project:
 
 1. Update the `name` field in `package.json`
 2. Update the title in `index.html`
+3. Update the repository link in `src/lib/Sidebar.svelte`
 
 ### Adding More Components
 
@@ -169,21 +171,15 @@ Create new Svelte components in `src/lib/`:
 
 ```svelte
 <script lang="ts">
-  let { name = 'World' }: { name?: string } = $props()
+let { name = 'World' }: { name?: string } = $props();
 </script>
 
 <div>Hello, {name}!</div>
-
-<style>
-  div {
-    color: white;
-  }
-</style>
 ```
 
 ### Modifying the 3D Scene
 
-Edit `src/lib/Canvas.svelte` to add more objects, lights, or change the scene setup. BabylonJS has extensive documentation and examples at [babylonjs.com](https://www.babylonjs.com/).
+Edit `src/lib/babylon.svelte.ts` to add more objects, lights, or change the scene setup. BabylonJS has extensive documentation and examples at [babylonjs.com](https://www.babylonjs.com/).
 
 ## Automatic Dependency Upgrades
 
@@ -193,15 +189,17 @@ Edit `src/lib/Canvas.svelte` to add more objects, lights, or change the scene se
 
 - [BabylonJS](https://www.babylonjs.com/) - 3D rendering engine
 - [Svelte](https://svelte.dev/) - Reactive UI framework
-- [Vite](https://vitejs.dev/) - Build tool and dev server
+- [Vite](https://vite.dev/) - Build tool and dev server
 - [TypeScript](https://www.typescriptlang.org/) - Type safety
 - [Biome](https://biomejs.dev/) - Linting and formatting
 
 ## Related Work
 
+- [babylonjs-angular-github-starter](https://github.com/axeljaeger/babylonjs-angular-github-starter) - BabylonJS + Angular
+- [babylon-lite-angular-github-starter](https://github.com/axeljaeger/babylon-lite-angular-github-starter) - Babylon Lite + Angular
+- [babylonjs-react-github-starter](https://github.com/axeljaeger/babylonjs-react-github-starter) - BabylonJS + React
 - [babylonjs-lit-github-starter](https://github.com/axeljaeger/babylonjs-lit-github-starter) - BabylonJS + Lit
 - [babylonjs-vite-ts-github-starter](https://github.com/axeljaeger/babylonjs-vite-ts-github-starter) - BabylonJS + Vite + TypeScript
-- [babylonjs-angular-github-starter](https://github.com/axeljaeger/babylonjs-angular-github-starter) - BabylonJS + Angular
 - [BabylonJS Playground](https://playground.babylonjs.com/) - Online BabylonJS editor
 
 ## License

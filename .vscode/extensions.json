@@ -1,7 +1,3 @@
 {
-  "recommendations": [
-    "svelte.svelte-vscode",
-    "biomejs.biome",
-    "ms-vscode.vscode-typescript-next"
-  ]
+  "recommendations": ["svelte.svelte-vscode", "biomejs.biome"]
 }
