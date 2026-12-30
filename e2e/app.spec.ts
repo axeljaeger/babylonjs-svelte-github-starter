@@ -28,7 +28,7 @@ test('shows the 3D scene and changes the color of the sphere', async ({
   await page.goto('/');
   await expect.poll(() => sphereColor(page)).toBe('red');
 
-  await page.locator('label.blue').click();
+  await page.getByText('B', { exact: true }).click();
   await expect.poll(() => sphereColor(page)).toBe('blue');
 
   expect(errors).toEqual([]);

@@ -1,22 +1,13 @@
 <script lang="ts">
-import Canvas from './lib/Canvas.svelte';
+import { Babylon } from './lib/babylon.svelte';
 import Sidebar, { type ColorPreset } from './lib/Sidebar.svelte';
 
-let babylonScene: Canvas | null = null;
+const babylon = new Babylon();
 let color = $state<ColorPreset>('red');
-let fps = $state<number>(0);
-
-function resetCamera() {
-  if (babylonScene) {
-    babylonScene.resetCamera();
-  }
-}
-
-function onFpsUpdate(value: number) {
-  fps = value;
-}
 </script>
-<Canvas bind:this={babylonScene} {color} fps={onFpsUpdate} />
-<Sidebar bind:color fps={fps}
-  onResetCamera={resetCamera}
+<canvas {@attach babylon.scene(() => color)}></canvas>
+<Sidebar
+  bind:color
+  fps={babylon.fps}
+  onResetCamera={() => babylon.resetCamera()}
 />

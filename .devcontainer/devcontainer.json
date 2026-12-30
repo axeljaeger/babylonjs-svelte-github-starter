@@ -1,15 +1,22 @@
 {
-  "name": "Node.js",
+  "name": "BabylonJS Svelte Starter",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
   "customizations": {
+    "codespaces": {
+      "openFiles": ["README.md", "src/App.svelte"]
+    },
     "vscode": {
-      "extensions": [
-        "svelte.svelte-vscode",
-        "biomejs.biome",
-        "ms-vscode.vscode-typescript-next"
-      ]
+      "extensions": ["svelte.svelte-vscode", "biomejs.biome"]
     }
   },
   "forwardPorts": [5173],
-  "postCreateCommand": "npm install"
+  "postCreateCommand": "npm ci",
+  "postStartCommand": "npm run dev -- --host 127.0.0.1",
+  "portsAttributes": {
+    "5173": {
+      "label": "Dev server",
+      "onAutoForward": "openPreview"
+    }
+  },
+  "remoteUser": "node"
 }
