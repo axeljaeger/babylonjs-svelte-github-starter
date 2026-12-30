@@ -1,5 +1,4 @@
 <script lang="ts">
-import type { Mesh } from '@babylonjs/core';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
@@ -8,8 +7,9 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
-import { onDestroy, onMount } from 'svelte';
+import { onMount } from 'svelte';
 import type { ColorPreset } from './Sidebar.svelte';
 
 interface Props {
@@ -17,25 +17,21 @@ interface Props {
   fps: (value: number) => void;
 }
 
-let { color = $bindable(), fps = () => {} }: Props = $props();
+let { color, fps }: Props = $props();
 
 let canvasRef: HTMLCanvasElement;
-let engine: Engine | null = null;
-let scene: Scene | null = null;
-let camera: FreeCamera | null;
-let sphere: Mesh;
-
-let fpsInterval: ReturnType<typeof setInterval> | undefined;
+let camera: FreeCamera | undefined;
+let sphere: Mesh | undefined;
 
 const initialCameraPosition = new Vector3(0, 5, -10);
 const initialCameraTarget = Vector3.Zero();
 
 onMount(() => {
-  engine = new Engine(canvasRef, true);
-  scene = new Scene(engine);
+  const engine = new Engine(canvasRef, true);
+  const scene = new Scene(engine);
 
-  camera = new FreeCamera('camera1', initialCameraPosition, scene);
-  camera.setTarget(Vector3.Zero());
+  camera = new FreeCamera('camera1', initialCameraPosition.clone(), scene);
+  camera.setTarget(initialCameraTarget);
   camera.attachControl(canvasRef, true);
 
   // Create light
@@ -60,37 +56,31 @@ onMount(() => {
 
   // Start the render loop
   engine.runRenderLoop(() => {
-    scene?.render();
+    scene.render();
   });
 
   const resizeObserver = new ResizeObserver(() => {
-    engine?.resize(true);
-    scene?.render();
+    engine.resize(true);
+    scene.render();
   });
 
   resizeObserver.observe(canvasRef);
-});
 
-// Update FPS counter
-onMount(() => {
-  fpsInterval = window.setInterval(() => {
-    fps(Math.round(scene?.getEngine().getFps() || 0));
-  }, 1000);
-});
+  // Update FPS counter
+  const fpsInterval = setInterval(() => fps(Math.round(engine.getFps())), 1000);
 
-onDestroy(() => {
-  if (fpsInterval) {
+  // Runs when the component is unmounted
+  return () => {
     clearInterval(fpsInterval);
-  }
-  if (engine) {
+    resizeObserver.disconnect();
     engine.dispose();
-  }
+  };
 });
 
 export function resetCamera() {
   if (camera) {
     camera.position = initialCameraPosition.clone();
-    camera?.setTarget(initialCameraTarget);
+    camera.setTarget(initialCameraTarget);
   }
 }
 
@@ -105,8 +95,8 @@ $effect(() => {
 });
 
 function changeColor(color: ColorPreset) {
-  const material = sphere.material as StandardMaterial;
-  if (material) {
+  const material = sphere?.material;
+  if (material instanceof StandardMaterial) {
     material.diffuseColor = colorLookup[color];
   }
 }

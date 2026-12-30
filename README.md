@@ -22,11 +22,10 @@ This starter demonstrates:
 
 - Full-screen 3D canvas with BabylonJS
 - Interactive Svelte UI components overlaying the 3D scene
-- Control panel with buttons to manipulate the scene
+- Control panel to manipulate the scene
 - FPS counter displaying real-time frame rate
-- Sphere color changing (Red, Green, Blue buttons)
+- Sphere color changing (red, green, blue)
 - Camera reset functionality
-- Animation toggle that rotates the sphere
 - Proper TypeScript typing throughout
 - Reactive state management with Svelte's runes
 
@@ -34,7 +33,7 @@ This starter demonstrates:
 
 ### Prerequisites
 
-- Node.js (v18 or higher recommended)
+- Node.js 20.19+, 22.12+ or 24+ (24 recommended)
 - npm or yarn
 
 ### Installation
@@ -60,6 +59,8 @@ This starter demonstrates:
 
 4. **Open your browser** and navigate to `http://localhost:5173`
 
+The dev server is only reachable from your own machine. To open the app on another device in a network you trust, run `npm run dev -- --host`.
+
 ## Development Commands
 
 - `npm run dev` - Start the development server with hot reload
@@ -68,7 +69,8 @@ This starter demonstrates:
 - `npm run preview` - Preview the production build locally
 - `npm run check` - Run Svelte type checking
 - `npm run lint` - Run Biome linter
-- `npm run format` - Format code with Biome
+- `npm run format` - Check the formatting with Biome
+- `npm run format:fix` - Format code with Biome
 
 ## Project Structure
 
@@ -76,18 +78,22 @@ This starter demonstrates:
 babylonjs-svelte-github-starter/
 ├── .github/
 │   └── workflows/
-│       └── deploy.yml          # GitHub Pages deployment workflow
+│       ├── publish-to-pages.yml  # GitHub Pages deployment workflow
+│       └── quality-control.yml   # Linting and type checking
 ├── .devcontainer/
 │   └── devcontainer.json       # Dev container configuration
 ├── .vscode/
 │   └── extensions.json         # Recommended VS Code extensions
 ├── src/
 │   ├── lib/
-│   │   └── UiPanel.svelte     # Main control panel component
+│   │   ├── Canvas.svelte      # BabylonJS engine, scene and render loop
+│   │   └── Sidebar.svelte     # Control panel component
 │   ├── App.svelte             # Root Svelte component
-│   ├── main.ts                # Entry point - BabylonJS initialization
+│   ├── main.ts                # Entry point - mounts the Svelte app
 │   ├── app.css                # Global styles
 │   └── vite-env.d.ts          # Vite type definitions
+├── public/
+│   └── favicon.svg
 ├── index.html                  # HTML entry point
 ├── package.json                # Dependencies and scripts
 ├── tsconfig.json               # TypeScript configuration
@@ -101,57 +107,40 @@ babylonjs-svelte-github-starter/
 
 ### BabylonJS Scene
 
-The 3D scene is initialized in `src/main.ts` and includes:
+The 3D scene is created in `src/lib/Canvas.svelte` when the component is mounted. It includes:
 
 - A FreeCamera for navigation
 - HemisphericLight for illumination
-- A textured sphere with material
+- A sphere with a material
 - A ground plane
+
+When the component is unmounted, the cleanup function returned from `onMount` stops the timers and disposes the engine.
 
 ### Svelte Components
 
-UI components are built with Svelte 5 and include:
-
-1. **App.svelte** - The root component that receives BabylonJS objects as props
-2. **UiPanel.svelte** - A control panel with multiple interactive features:
-   - FPS counter that updates every second using `onMount`
-   - Color change buttons that modify the sphere's material
-   - Reset camera button
-   - Animation toggle button using Svelte's `$effect` for rotation
+1. **App.svelte** - The root component. It holds the shared state (`color`, `fps`) and connects the other two components.
+2. **Canvas.svelte** - Owns the canvas and all BabylonJS objects. It applies the `color` prop to the sphere with `$effect`, reports the frame rate through a callback and exports `resetCamera()`.
+3. **Sidebar.svelte** - The control panel. It knows nothing about BabylonJS and only works with props.
 
 ### Integration Pattern
 
-The integration between BabylonJS and Svelte works as follows:
-
-```typescript
-// In main.ts - mount Svelte app with props
-import { mount } from 'svelte';
-import App from './App.svelte';
-
-mount(App, {
-  target: appElement,
-  props: {
-    scene,
-    camera,
-    sphere,
-    initialCameraPosition,
-    initialCameraTarget,
-  },
-});
+```svelte
+<Canvas bind:this={babylonScene} {color} fps={onFpsUpdate} />
+<Sidebar bind:color {fps} onResetCamera={resetCamera} />
 ```
 
-The Svelte components receive references to the BabylonJS scene objects as props, allowing them to directly manipulate the 3D scene using Svelte's reactive system.
+Keeping BabylonJS inside one component means the UI components stay independent of the 3D engine.
 
 ### Key Svelte Features Used
 
-- **Runes**: Modern Svelte 5 syntax with `$state`, `$props`, and `$effect`
+- **Runes**: Modern Svelte 5 syntax with `$state`, `$props`, `$bindable` and `$effect`
 - **Reactivity**: Automatic UI updates when state changes
-- **Lifecycle**: `onMount` for initialization, `onDestroy` for cleanup
+- **Lifecycle**: `onMount` for initialization and cleanup
 - **Type Safety**: Full TypeScript support with proper typing
 
 ## Deployment to GitHub Pages
 
-The repository includes a GitHub Actions workflow that automatically builds and deploys your project to GitHub Pages on every push.
+The repository includes a GitHub Actions workflow that automatically builds and deploys your project to GitHub Pages on every push to `main`.
 
 ### Setup
 
@@ -159,7 +148,7 @@ The repository includes a GitHub Actions workflow that automatically builds and 
 2. Under "Source", select **GitHub Actions**
 3. Push to your main branch, and the workflow will automatically deploy
 
-The workflow file is located at `.github/workflows/deploy.yml`
+The workflow file is located at `.github/workflows/publish-to-pages.yml`
 
 ## Customization
 
@@ -168,8 +157,7 @@ The workflow file is located at `.github/workflows/deploy.yml`
 If you plan to publish to npm or customize further:
 
 1. Update the `name` field in `package.json`
-2. Update repository URLs in `package.json`
-3. Update the title in `index.html`
+2. Update the title in `index.html`
 
 ### Adding More Components
 
@@ -191,7 +179,7 @@ Create new Svelte components in `src/lib/`:
 
 ### Modifying the 3D Scene
 
-Edit `src/main.ts` to add more objects, lights, or change the scene setup. BabylonJS has extensive documentation and examples at [babylonjs.com](https://www.babylonjs.com/).
+Edit `src/lib/Canvas.svelte` to add more objects, lights, or change the scene setup. BabylonJS has extensive documentation and examples at [babylonjs.com](https://www.babylonjs.com/).
 
 ## Technologies Used
 

@@ -11,6 +11,16 @@ updates:
       babylonjs:
         patterns:
           - "@babylonjs/*"
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # svelte-check only supports TypeScript 7 experimentally
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   # GitHub Actions
   - package-ecosystem: "github-actions"
